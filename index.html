@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kış Defteri — Ortak Takvim & Çizim</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..500&family=Lora:ital,wght@0,400..600;1,400..500&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Arka Plan Kar Yağışı -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Eş Zamanlı Kalp & Emoji Uçuş Katmanı -->
+  <div id="reactionStage" class="reaction-stage" aria-hidden="true"></div>
+
+  <!-- Üst Minimal Kontrol & Kalp/Emoji Barı -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-brand">
+        <span class="brand-snowflake" aria-hidden="true">❄</span>
+        <span class="brand-name">Kış Defteri</span>
+        <span class="sync-pill" id="syncPill" title="Senkronizasyon durumu">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span class="sync-text" id="syncText">Hazır</span>
+        </span>
+      </div>
+
+      <!-- Her Ekranda Eş Zamanlı Kalp & Emoji Gönderme Alanı -->
+      <div class="reaction-bar" role="group" aria-label="Canlı kalp ve emoji gönder">
+        <button type="button" class="heart-send-btn" id="sendHeartBurstBtn" title="Herkesin ekranına kalp gönder">
+          <span aria-hidden="true">💖</span>
+          <span>Kalp Gönder</span>
+        </button>
+        <div class="emoji-quick-row">
+          <button type="button" class="emoji-btn" data-emoji="❤️" title="Kalp gönder" aria-label="Kalp gönder">❤️</button>
+          <button type="button" class="emoji-btn" data-emoji="❄️" title="Kar tanesi gönder" aria-label="Kar tanesi gönder">❄️</button>
+          <button type="button" class="emoji-btn" data-emoji="✨" title="Parıltı gönder" aria-label="Parıltı gönder">✨</button>
+          <button type="button" class="emoji-btn" data-emoji="☃️" title="Kardan adam gönder" aria-label="Kardan adam gönder">☃️</button>
+          <button type="button" class="emoji-btn" data-emoji="🌸" title="Çiçek gönder" aria-label="Çiçek gönder">🌸</button>
+        </div>
+      </div>
+
+      <div class="top-right-controls">
+        <label class="user-name-wrap" for="userNameInput">
+          <span class="sr-only">İsminiz</span>
+          <input
+            id="userNameInput"
+            type="text"
+            maxlength="24"
+            placeholder="İsminiz..."
+            autocomplete="off"
+          />
+        </label>
+        <button type="button" class="scroll-board-btn" id="scrollToDrawBtn" title="Aşağıdaki çizim tahtasına in">
+          Çizim Tahtası ↓
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana Dikey Akış: 1. Kutucuk (Takvim) -> Aşağı Kaydırınca 2. Kutucuk (Çizim Tahtası) -->
+  <main class="page-stack">
+    <!-- 1. KUTUCUK: OUTLOOK TARZI TAKVİM -->
+    <section class="journal-card calendar-card" aria-label="Ortak Takvim">
+      <div class="card-toolbar calendar-toolbar">
+        <div class="toolbar-left">
+          <button type="button" class="new-event-btn" id="newEventBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Yeni Etkinlik</span>
+          </button>
+
+          <div class="calendar-nav">
+            <button type="button" class="pill-btn" id="todayBtn">Bugün</button>
+            <button type="button" class="icon-btn" id="prevBtn" aria-label="Önceki">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="nextBtn" aria-label="Sonraki">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <h1 class="calendar-heading" id="calendarTitle">Aralık 2026</h1>
+        </div>
+
+        <div class="view-switch" role="group" aria-label="Takvim görünümü">
+          <button type="button" class="view-btn is-active" id="viewMonthBtn" data-view="month">Ay</button>
+          <button type="button" class="view-btn" id="viewWeekBtn" data-view="week">Hafta</button>
+        </div>
+      </div>
+
+      <div class="outlook-layout">
+        <!-- Sol Mini Takvim & Pastel Etiket Filtresi -->
+        <aside class="outlook-sidebar" aria-label="Mini takvim ve etiketler">
+          <div class="mini-cal">
+            <div class="mini-cal-header">
+              <span class="mini-cal-title" id="miniCalTitle">Aralık 2026</span>
+              <div class="mini-cal-nav">
+                <button type="button" class="mini-nav-btn" id="miniPrevBtn" aria-label="Önceki ay">‹</button>
+                <button type="button" class="mini-nav-btn" id="miniNextBtn" aria-label="Sonraki ay">›</button>
+              </div>
+            </div>
+            <div class="mini-cal-weekdays" aria-hidden="true">
+              <span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span>
+            </div>
+            <div class="mini-cal-days" id="miniCalDays"></div>
+          </div>
+
+          <div class="sidebar-categories">
+            <div class="sidebar-section-title">Etkinlik Etiketleri</div>
+            <div class="category-list" id="categoryFilterList">
+              <button type="button" class="category-item is-active" data-filter="all">
+                <span class="cat-dot cat-all"></span>
+                <span>Tüm Etiketler</span>
+              </button>
+              <button type="button" class="category-item" data-filter="sky">
+                <span class="cat-dot" data-color="sky"></span>
+                <span>Buz Mavisi · Plan</span>
+              </button>
+              <button type="button" class="category-item" data-filter="sage">
+                <span class="cat-dot" data-color="sage"></span>
+                <span>Adaçayı · Günlük</span>
+              </button>
+              <button type="button" class="category-item" data-filter="peach">
+                <span class="cat-dot" data-color="peach"></span>
+                <span>Şeftali · Buluşma</span>
+              </button>
+              <button type="button" class="category-item" data-filter="rose">
+                <span class="cat-dot" data-color="rose"></span>
+                <span>Toz Pembe · Özel</span>
+              </button>
+              <button type="button" class="category-item" data-filter="lavender">
+                <span class="cat-dot" data-color="lavender"></span>
+                <span>Lavanta · Not</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Sağ Ana Takvim Izgarası -->
+        <div class="outlook-main" id="calendarGridHost"></div>
+      </div>
+    </section>
+
+    <!-- 2. KUTUCUK: SAYFAYI AŞAĞI KAYDIRINCA ÇIKAN ORTAK ÇİZİM TAHTASI -->
+    <section class="journal-card drawing-card" id="drawingSection" aria-label="Ortak Çizim Tahtası">
+      <div class="card-toolbar draw-header">
+        <div class="draw-title-wrap">
+          <h2 class="draw-title">Ortak Çizim Tahtası</h2>
+          <span class="draw-subtitle">Çizdikleriniz açık olan tüm ekranlarda anında görünür</span>
+        </div>
+
+        <div class="draw-toolbar">
+          <div class="toolbar-group" role="group" aria-label="Çizim araçları">
+            <button type="button" class="tool-btn is-active" data-tool="pen" title="İnce Uçlu Kalem" aria-label="İnce Uçlu Kalem">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+              </svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="highlighter" title="Pastel Fosforlu Kalem" aria-label="Pastel Fosforlu Kalem">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l-6 6v3h9l3-3"></path>
+                <path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+              </svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="eraser" title="Silgi" aria-label="Silgi">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l10-10c.8-.8 2-.8 2.8 0l5.4 5.4c.8.8.8 2 0 2.8L13 20"></path>
+                <path d="M6 11l6 6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <span class="toolbar-sep" aria-hidden="true"></span>
+
+          <div class="toolbar-group ink-palette" role="radiogroup" aria-label="Çizim rengi">
+            <button type="button" class="ink-dot is-active" data-ink="#2F2A26" title="Mürekkep Siyahı" aria-label="Mürekkep Siyahı"></button>
+            <button type="button" class="ink-dot" data-ink="#7D9B82" title="Adaçayı Yeşili" aria-label="Adaçayı Yeşili"></button>
+            <button type="button" class="ink-dot" data-ink="#E09472" title="Pastel Şeftali" aria-label="Pastel Şeftali"></button>
+            <button type="button" class="ink-dot" data-ink="#D38A9C" title="Toz Pembe" aria-label="Toz Pembe"></button>
+            <button type="button" class="ink-dot" data-ink="#7FA6C4" title="Buz Mavisi" aria-label="Buz Mavisi"></button>
+          </div>
+
+          <span class="toolbar-sep" aria-hidden="true"></span>
+
+          <div class="toolbar-group size-group" role="radiogroup" aria-label="Çizgi kalınlığı">
+            <button type="button" class="size-btn is-active" data-size="2" title="İnce" aria-label="İnce çizgi">
+              <span class="size-dot s-sm"></span>
+            </button>
+            <button type="button" class="size-btn" data-size="4.5" title="Orta" aria-label="Orta çizgi">
+              <span class="size-dot s-md"></span>
+            </button>
+            <button type="button" class="size-btn" data-size="8" title="Kalın" aria-label="Kalın çizgi">
+              <span class="size-dot s-lg"></span>
+            </button>
+          </div>
+
+          <span class="toolbar-sep" aria-hidden="true"></span>
+
+          <div class="toolbar-group">
+            <button type="button" class="action-pill-btn" id="undoStrokeBtn" title="Son çizgiyi geri al">
+              Geri Al
+            </button>
+            <button type="button" class="clear-btn" id="clearCanvasBtn" title="Çizim tahtasını temizle">
+              <span id="clearCanvasLabel">Temizle</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="drawingCanvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- ETKİNLİK EKLEME / DÜZENLEME MODALI -->
+  <div class="modal-backdrop" id="eventModalBackdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalHeading">Yeni Etkinlik</h2>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="eventForm" class="modal-form">
+        <div class="form-row">
+          <label class="form-label" for="eventTitleInput">Etkinlik Başlığı</label>
+          <input
+            id="eventTitleInput"
+            type="text"
+            required
+            maxlength="80"
+            placeholder="Örn. Kahve buluşması, film akşamı..."
+          />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label class="form-label" for="eventDateInput">Tarih</label>
+            <input id="eventDateInput" type="date" required />
+          </div>
+
+          <div class="form-row form-checkbox-wrap">
+            <label class="checkbox-label">
+              <input id="eventAllDayInput" type="checkbox" />
+              <span>Tüm gün</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid-2" id="timeFieldsRow">
+          <div class="form-row">
+            <label class="form-label" for="eventStartTimeInput">Başlangıç Saati</label>
+            <input id="eventStartTimeInput" type="time" value="10:00" />
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="eventEndTimeInput">Bitiş (isteğe bağlı)</label>
+            <input id="eventEndTimeInput" type="time" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label" for="eventNoteInput">Kısa Not</label>
+          <textarea
+            id="eventNoteInput"
+            rows="2"
+            maxlength="240"
+            placeholder="Küçük bir detay veya not ekleyin..."
+          ></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label class="form-label" for="eventAuthorInput">Ekleyen</label>
+            <input
+              id="eventAuthorInput"
+              type="text"
+              maxlength="24"
+              placeholder="İsminiz..."
+            />
+          </div>
+
+          <div class="form-row">
+            <span class="form-label">Pastel Etiket Rengi</span>
+            <div class="modal-palette" id="modalPalette" role="radiogroup" aria-label="Etkinlik rengi">
+              <button type="button" class="palette-dot" data-color="sky" title="Buz Mavisi" aria-label="Buz Mavisi"></button>
+              <button type="button" class="palette-dot" data-color="sage" title="Adaçayı" aria-label="Adaçayı"></button>
+              <button type="button" class="palette-dot" data-color="peach" title="Şeftali" aria-label="Şeftali"></button>
+              <button type="button" class="palette-dot" data-color="rose" title="Toz Pembe" aria-label="Toz Pembe"></button>
+              <button type="button" class="palette-dot" data-color="lavender" title="Lavanta" aria-label="Lavanta"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="danger-btn" id="deleteEventBtn" hidden>Sil</button>
+          <div class="modal-actions-right">
+            <button type="button" class="ghost-btn" id="cancelModalBtn">Vazgeç</button>
+            <button type="submit" class="primary-btn" id="saveEventBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
